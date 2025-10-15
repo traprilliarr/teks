@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sentiment Analysis - Google Play Reviews</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        
+        .content {
+            padding: 30px;
+        }
+        
+        .input-section {
+            margin-bottom: 30px;
+        }
+        
+        .input-section h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.5em;
+        }
+        
+        textarea {
+            width: 100%;
+            height: 120px;
+            padding: 15px;
+            border: 2px solid #e1e5e9;
+            border-radius: 10px;
+            font-size: 16px;
+            font-family: inherit;
+            resize: vertical;
+            transition: border-color 0.3s;
+        }
+        
+        textarea:focus {
+            outline: none;
+            border-color: #4facfe;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+        
+        .result-section {
+            display: none;
+            margin-top: 30px;
+            padding: 20px;
+            border-radius: 10px;
+            background: #f8f9fa;
+        }
+        
+        .sentiment-positive {
+            border-left: 5px solid #28a745;
+        }
+        
+        .sentiment-negative {
+            border-left: 5px solid #dc3545;
+        }
+        
+        .sentiment-netral {
+            border-left: 5px solid #ffc107;
+        }
+        
+        .sentiment-badge {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            color: white;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+        
+        .positive { background: #28a745; }
+        .negative { background: #dc3545; }
+        .netral { background: #ffc107; color: #333; }
+        
+        .confidence-bar {
+            height: 10px;
+            background: #e9ecef;
+            border-radius: 5px;
+            margin: 10px 0;
+            overflow: hidden;
+        }
+        
+        .confidence-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4facfe, #00f2fe);
+            border-radius: 5px;
+            transition: width 0.5s ease;
+        }
+        
+        .probabilities {
+            margin-top: 20px;
+        }
+        
+        .prob-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid #dee2e6;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #4facfe;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+        
+        .batch-section {
+            margin-top: 30px;
+            padding-top: 30px;
+            border-top: 1px solid #e1e5e9;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎯 Sentiment Analysis</h1>
+            <p>Analisis Sentimen Review Google Play Store</p>
+        </div>
+        
+        <div class="content">
+            <!-- Single Prediction -->
+            <div class="input-section">
+                <h2>🔍 Analisis Sentimen Tunggal</h2>
+                <textarea id="textInput" placeholder="Masukkan teks review di sini..."></textarea>
+                <button class="btn" onclick="analyzeSentiment()" style="margin-top: 15px;">
+                    Analisis Sentimen
+                </button>
+            </div>
+            
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Menganalisis sentimen...</p>
+            </div>
+            
+            <div class="result-section" id="resultSection">
+                <div id="sentimentBadge"></div>
+                <h3>Hasil Analisis:</h3>
+                <p id="resultText"></p>
+                
+                <div style="margin-top: 15px;">
+                    <strong>Tingkat Keyakinan: </strong>
+                    <span id="confidenceText"></span>
+                </div>
+                
+                <div class="confidence-bar">
+                    <div class="confidence-fill" id="confidenceBar"></div>
+                </div>
+                
+                <div class="probabilities" id="probabilities"></div>
+            </div>
+            
+            <!-- Batch Prediction -->
+            <div class="batch-section">
+                <h2>📊 Analisis Batch</h2>
+                <textarea id="batchInput" placeholder="Masukkan beberapa teks review (satu per baris)..."></textarea>
+                <button class="btn" onclick="analyzeBatch()" style="margin-top: 15px;">
+                    Analisis Batch
+                </button>
+                
+                <div id="batchResults" style="margin-top: 20px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function analyzeSentiment() {
+            const text = document.getElementById('textInput').value.trim();
+            if (!text) {
+                alert('Masukkan teks terlebih dahulu!');
+                return;
+            }
+            
+            const loading = document.getElementById('loading');
+            const resultSection = document.getElementById('resultSection');
+            
+            loading.style.display = 'block';
+            resultSection.style.display = 'none';
+            
+            fetch('/predict', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ text: text })
+            })
+            .then(response => response.json())
+            .then(data => {
+                loading.style.display = 'none';
+                
+                if (data.status === 'success') {
+                    displayResult(data);
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            })
+            .catch(error => {
+                loading.style.display = 'none';
+                alert('Terjadi kesalahan: ' + error);
+            });
+        }
+        
+        function displayResult(data) {
+            const resultSection = document.getElementById('resultSection');
+            const sentimentBadge = document.getElementById('sentimentBadge');
+            const resultText = document.getElementById('resultText');
+            const confidenceText = document.getElementById('confidenceText');
+            const confidenceBar = document.getElementById('confidenceBar');
+            const probabilities = document.getElementById('probabilities');
+            
+            // Set sentiment class
+            resultSection.className = 'result-section';
+            if (data.sentiment === 'positif') {
+                resultSection.classList.add('sentiment-positive');
+                sentimentBadge.innerHTML = '<span class="sentiment-badge positive">POSITIF</span>';
+            } else if (data.sentiment === 'negatif') {
+                resultSection.classList.add('sentiment-negative');
+                sentimentBadge.innerHTML = '<span class="sentiment-badge negative">NEGATIF</span>';
+            } else {
+                resultSection.classList.add('sentiment-netral');
+                sentimentBadge.innerHTML = '<span class="sentiment-badge netral">NETRAL</span>';
+            }
+            
+            resultText.textContent = data.text;
+            confidenceText.textContent = (data.confidence * 100).toFixed(2) + '%';
+            confidenceBar.style.width = (data.confidence * 100) + '%';
+            
+            // Display probabilities
+            let probHTML = '<h4>Probabilitas:</h4>';
+            for (const [sentiment, prob] of Object.entries(data.probabilities)) {
+                const percentage = (prob * 100).toFixed(2);
+                probHTML += `
+                    <div class="prob-item">
+                        <span>${sentiment}:</span>
+                        <span>${percentage}%</span>
+                    </div>
+                `;
+            }
+            probabilities.innerHTML = probHTML;
+            
+            resultSection.style.display = 'block';
+        }
+        
+        function analyzeBatch() {
+            const batchText = document.getElementById('batchInput').value.trim();
+            if (!batchText) {
+                alert('Masukkan teks untuk analisis batch!');
+                return;
+            }
+            
+            const texts = batchText.split('\n').filter(text => text.trim());
+            
+            fetch('/batch_predict', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ texts: texts })
+            })
+            .then(response => response.json())
+            .then(data => {
+                const batchResults = document.getElementById('batchResults');
+                
+                if (data.status === 'success') {
+                    let resultsHTML = '<h4>Hasil Batch:</h4>';
+                    data.results.forEach((result, index) => {
+                        const sentimentClass = result.sentiment === 'positif' ? 'positive' : 
+                                            result.sentiment === 'negatif' ? 'negative' : 'netral';
+                        resultsHTML += `
+                            <div class="result-item" style="padding: 10px; margin: 5px 0; background: #f8f9fa; border-radius: 5px;">
+                                <strong>#${index + 1}</strong> 
+                                <span class="sentiment-badge ${sentimentClass}" style="font-size: 12px; padding: 2px 8px;">
+                                    ${result.sentiment.toUpperCase()}
+                                </span>
+                                <span style="float: right;">${(result.confidence * 100).toFixed(1)}%</span>
+                                <div style="font-size: 12px; color: #666; margin-top: 5px;">${result.text}</div>
+                            </div>
+                        `;
+                    });
+                    batchResults.innerHTML = resultsHTML;
+                } else {
+                    batchResults.innerHTML = '<p style="color: red;">Error: ' + data.error + '</p>';
+                }
+            })
+            .catch(error => {
+                document.getElementById('batchResults').innerHTML = '<p style="color: red;">Terjadi kesalahan: ' + error + '</p>';
+            });
+        }
+        
+        // Enter key support
+        document.getElementById('textInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter' && e.ctrlKey) {
+                analyzeSentiment();
+            }
+        });
+    </script>
+</body>
+</html>

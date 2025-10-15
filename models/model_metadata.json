@@ -1,0 +1,18 @@
+{
+  "model_type": "MultinomialNB",
+  "accuracy": 0.722,
+  "precision": 0.807518286569589,
+  "f1_score": 0.5219504935732634,
+  "alpha": 0.7676218040347275,
+  "pso_population": 10,
+  "pso_w": 0.3,
+  "pso_iterations": 100,
+  "feature_count": 6382,
+  "training_date": "2025-10-14 08:36:18",
+  "classes": [
+    "negatif",
+    "netral",
+    "positif"
+  ],
+  "strategy": "SMOTE + PSO Optimization"
+}
